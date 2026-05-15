@@ -1,0 +1,49 @@
+vms:
+  web-01:
+    node: proxmox2
+    template: TEMPLATE-debian-12
+    vmid: 30101
+    tags: [web, prod]
+    cores: 2
+    memory: 2048
+    disk_size: 20G
+    storage: local-lvm
+    network:
+      bridge: vmbr0
+      mode: static
+      ip: 192.168.0.21/24
+      gateway: 192.168.0.1
+      dns: [1.1.1.1, 8.8.8.8]
+    ci_user: debian
+    ssh_authorized_keys: "ssh-ed25519 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+
+  db-01:
+    node: proxmox2
+    template: TEMPLATE-debian-12
+    tags: [db, prod]
+    cores: 2
+    memory: 2048
+    disk_size: 20G
+    storage: local-lvm
+    network:
+      bridge: vmbr0
+      mode: dhcp
+    ci_user: debian
+    ssh_authorized_keys: "ssh-ed25519 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+
+  cache-01:
+    type: lxc
+    node: proxmox2
+    template: debian-12-standard_12.12-1_amd64.tar.zst
+    tags: [cache, prod]
+    cores: 1
+    memory: 512
+    swap: 512
+    disk_size: 4G
+    storage: local-lvm
+    unprivileged: true
+    nested: false
+    network:
+      bridge: vmbr0
+      mode: dhcp
+    ssh_authorized_keys: "ssh-ed25519 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
