@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -31,6 +32,10 @@ type VM struct {
 	SSHAuthorizedKeys string   `yaml:"ssh_authorized_keys,omitempty"`
 	Unprivileged      *bool    `yaml:"unprivileged,omitempty"`
 	Nested            *bool    `yaml:"nested,omitempty"`
+	// Provision is a shell script (multiline block) executed inside the VM
+	// once, right after creation, via the qemu-guest-agent. It is fed to
+	// /bin/sh -e on stdin, so any failing line aborts the script.
+	Provision string `yaml:"provision,omitempty"`
 }
 
 type Config struct {
@@ -75,6 +80,9 @@ func validateVM(name string, vm VM) error {
 		}
 		if vm.DiskSize == "" {
 			return fmt.Errorf("vm %q: disk_size is required for type=lxc (used to size the rootfs at creation)", name)
+		}
+		if strings.TrimSpace(vm.Provision) != "" {
+			return fmt.Errorf("vm %q: provision is not supported for type=lxc (Proxmox has no LXC exec API; remove the provision block or switch to type=qemu)", name)
 		}
 	}
 	if vm.Type == "qemu" && vm.Swap != 0 {

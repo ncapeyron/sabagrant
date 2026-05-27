@@ -184,7 +184,10 @@ func (c *Client) createQEMU(name string, vm config.VM, newVMID int, resources []
 		}
 	}
 
-	return c.startAndWait(name, TypeQEMU, vm.Node, newVMID)
+	if err := c.startAndWait(name, TypeQEMU, vm.Node, newVMID); err != nil {
+		return err
+	}
+	return c.provision(name, vm, vm.Node, newVMID)
 }
 
 func (c *Client) createLXCFlow(name string, vm config.VM, newVMID int) error {

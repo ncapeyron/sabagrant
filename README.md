@@ -114,6 +114,7 @@ vms:
 | `ssh_authorized_keys` | string   | no                     | both          | Inline SSH public key (`ssh-... AAAA... [comment]`) OR path to a `.pub` file (`~` handled).            |
 | `unprivileged`        | bool     | no                     | lxc           | `true` for an unprivileged container, `false` for privileged. If omitted, the Proxmox default applies. Rejected for `qemu`. |
 | `nested`              | bool     | no                     | lxc           | `true` enables nested virtualization (sends `features=nesting=1`). Required for Docker inside the LXC. Rejected for `qemu`. |
+| `provision`           | string   | no                     | qemu          | Multiline shell script run inside the VM right after creation. Rejected for `lxc` (see *Post-creation provisioning*).        |
 
 #### Template prerequisites
 
@@ -209,6 +210,33 @@ Anything after `--` is passed as a remote command to ssh (non-interactive mode):
 ./sabagrant ssh web-01 -i ~/.ssh/id_ed25519  # explicit key
 ./sabagrant ssh web-01 -p 2222 -- whoami     # custom port + command
 ```
+
+## Post-creation provisioning (QEMU only)
+
+Once `up` has just **created** a QEMU VM, sabagrant can run a list of commands inside it via the Proxmox **qemu-guest-agent** API (`POST /agent/exec` + polling `/agent/exec-status`). No SSH access from the sabagrant host is required.
+
+**Template prerequisite**: the `qemu-guest-agent` package must be installed and running inside the guest (and `agent = 1` on the Proxmox side, which is typical of standard cloud-init templates). sabagrant polls `agent/ping` for up to 90 s before giving up.
+
+**Format** — `provision:` is a single multiline shell script, written as a YAML block scalar (`|`):
+
+```yaml
+vms:
+  web-01:
+    # ... usual fields ...
+    provision: |
+      apt-get update
+      apt-get install -y nginx
+      systemctl enable --now nginx
+      echo "provisioned $(date)" > /var/log/sabagrant.log
+```
+
+The whole block is piped to `/bin/sh -e` on `stdin` via the guest agent. The `-e` flag means **any line that exits non-zero aborts the script**, so failures don't go silent. To opt out for a section, prefix with `set +e` and re-enable later with `set -e`.
+
+**Limitations**:
+- Rejected for `type: lxc` (the Proxmox API exposes no exec endpoint for LXC). Clear error at YAML parse time.
+- Runs **only at first creation**. A subsequent `up` on an already-existing VM (running or stopped) does NOT re-run provisioning. To replay: `destroy` + `up`.
+- Fail-fast on non-zero exit (`/bin/sh -e`); sabagrant aborts and surfaces `stdout`, `stderr` and `exitcode`. The VM is left in place for inspection.
+- No live streaming: `stdout` / `stderr` are surfaced only at the end (the agent buffers them).
 
 ## Behavior
 
