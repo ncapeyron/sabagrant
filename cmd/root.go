@@ -27,6 +27,12 @@ func Execute() {
 	}
 }
 
+// SetVersion wires build-time metadata (injected via -ldflags) into the root
+// command so that `sabagrant --version` reports them.
+func SetVersion(version, commit, date string) {
+	rootCmd.Version = fmt.Sprintf("%s (commit %s, built %s)", version, commit, date)
+}
+
 func init() {
 	rootCmd.PersistentFlags().StringVar(&cfgPath, "config", "sabagrant.yml", "path to VMs config YAML; if unset, searches ./sabagrant.{yml,yaml} then ~/.sabagrant.{yml,yaml}")
 	rootCmd.PersistentFlags().StringVar(&credsPath, "credentials", "~/.sabagrant_creds.yml", "path to Proxmox credentials YAML; if unset, searches ~/.sabagrant_creds.{yml,yaml}")
